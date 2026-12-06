@@ -4,7 +4,7 @@ Staff-only service for pregnancy/ANC records, schedule intents, labour observati
 
 ## Local development
 
-Requires Node.js 18+, PostgreSQL 16, and the workspace dependencies. Copy `.env.example` to `.env`, use a local database, and set a random staff JWT secret of at least 32 bytes.
+Requires Node.js 18+, PostgreSQL 16, and the workspace dependencies. Copy `.env.example` to `.env` and use a local database. Staff access tokens are validated against Identity Service's JWKS endpoint.
 
 ```sh
 npm install
@@ -17,7 +17,7 @@ The service listens on port `8008`. Liveness is `/health/live`; readiness is `/h
 
 ## Configuration
 
-Set `DATABASE_URL` to the Maternity database connection string and `STAFF_JWT_SECRET` to the Identity-approved staff signing secret. Production requires `STAFF_JWT_ISSUER`, `PATIENT_SERVICE_URL`, and `EVENT_BUS_URL`. The database connection is pinned to the `maternity_db` schema. See [configuration](./docs/05-operations/configuration.md).
+Set `DATABASE_URL` to the Maternity database connection string and configure `IDENTITY_JWKS_URL`, `IDENTITY_JWT_ISSUER`, and `STAFF_JWT_AUDIENCE` to validate Identity-issued staff tokens. Production requires `PATIENT_SERVICE_URL` and `EVENT_BUS_URL`. The database connection is pinned to the `maternity_db` schema.
 
 Clinical fields and operational integrations are deliberately gated where their standards remain unresolved. Configure approved schedule protocols with `ANC_PROTOCOLS_JSON`; there is no built-in ANC schedule. Partograph and delivery writes default to disabled until approved configuration is supplied.
 

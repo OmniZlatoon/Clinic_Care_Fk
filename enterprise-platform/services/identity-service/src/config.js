@@ -23,7 +23,7 @@ function intAtLeast(name, value, fallback, min) {
 }
 
 /** PEM values may arrive with literal "\n" when set through env files or compose. */
-const pem = (v) => (v ? v.replace(/\n/g, '\n') : null);
+const pem = (v) => (v ? v.replace(/\\n/g, '\n') : null);
 
 /**
  * All settings come from the environment (SRS-MNT-02, configuration.md). Invalid values stop
@@ -62,6 +62,8 @@ export function loadConfig(env = process.env) {
       privateKey: pem(env.JWT_PRIVATE_KEY),
       keyId: env.JWT_KEY_ID || null,
       issuer: env.JWT_ISSUER || 'identity-svc',
+      audience: (env.JWT_AUDIENCE || 'cliniccare-local,cliniccare-staff-portal')
+        .split(',').map((item) => item.trim()).filter(Boolean),
     },
     // SRS-SEC-01 / OD-09 [PROPOSED]: 15 min access, 8 h refresh; idle timeout is enforced by clients.
     accessTokenTtlSec: intAtLeast('ACCESS_TOKEN_TTL_SEC', env.ACCESS_TOKEN_TTL_SEC, 900, 60),

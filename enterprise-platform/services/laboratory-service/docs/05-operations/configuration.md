@@ -1,108 +1,56 @@
-# Configuration — Laboratory Management (M4)
+# Laboratory Service configuration
 
-> Source: SRS §5 Constraints (SRS-CON-01); SRS §8 Functional Requirements; SRS-SEC-06, SRS-SEC-07
+The service reads the variables below at startup. Keep local credentials in the
+git-ignored `services/laboratory-service/.env`; the enterprise launcher can
+instead provide the same settings through the `LABORATORY_`-prefixed keys in
+`enterprise-platform/.env`.
 
----
+| Variable | Required | Purpose |
+|---|---:|---|
+| `PORT` | No | HTTP port; defaults to `3004`. |
+| `NODE_ENV` | No | Runtime mode; defaults to `development`. |
+| `DATABASE_URL` | Yes | PostgreSQL connection URL. |
+| `DB_SCHEMA` | No | Private PostgreSQL schema; defaults to `laboratory_svc`. |
+| `RUN_MIGRATIONS` | No | Apply pending service migrations on startup; defaults to `true`. |
+| `JWKS_URL` | Required outside tests | Identity Service JWKS endpoint for RS256 tokens. |
+| `JWT_ISSUER` | No | Expected token issuer. |
+| `JWT_SECRET` | Tests only | HS256 fallback for local tests; production requires `JWKS_URL`. |
+| `INTERNAL_SERVICE_TOKEN` | No | Shared token for internal service endpoints; if set, must be at least 32 bytes. |
+| `LAB_PHI_ENCRYPTION_KEY` | Yes | 32-byte key (hex or base64) used to encrypt PHI at rest. |
+| `API_DOCS_ENABLED` | No | Enable Swagger docs; defaults on outside production. |
+| `TRUST_PROXY` | No | Express proxy trust setting. |
+| `LOG_LEVEL` | No | `debug`, `info`, `warn`, or `error`; defaults to `info`. |
+| `IDENTITY_SVC_URL` | No | Identity Service URL for audit delivery. |
+| `NOTIFICATION_SVC_URL` | No | Notification Service URL for outbox delivery. |
+| `OUTBOX_DISPATCHER_ENABLED` | No | Enable the outbox dispatcher; defaults to `true`. |
+| `OUTBOX_POLL_INTERVAL_MS` | No | Outbox polling interval; defaults to `1000`. |
+| `OUTBOX_MAX_ATTEMPTS` | No | Outbox retry limit; defaults to `8`. |
+| `CLINIC_NAME` | No | Clinic name used in generated output. |
+| `CLINIC_ADDRESS` | No | Optional clinic address. |
 
-## 1. Environment Variables
+## Database and startup
 
-The Laboratory Service is configured via environment variables. Secrets MUST NOT be committed to source control.
+From `enterprise-platform`, start the service directly with:
 
-### Database
-
-| Variable | Required | Description | Example |
-|----------|----------|-------------|---------|
-| `LAB_DB_HOST` | Yes | PostgreSQL host | `localhost` |
-| `LAB_DB_PORT` | Yes | PostgreSQL port | `5432` |
-| `LAB_DB_NAME` | Yes | Database name | `lab_db` |
-| `LAB_DB_USER` | Yes | Service account username | `lab_svc_user` |
-| `LAB_DB_PASSWORD` | Yes | Service account password | _(secret)_ |
-| `LAB_DB_SSL` | No | Enable SSL for DB connection | `true` |
-| `LAB_DB_MAX_CONNECTIONS` | No | Connection pool size | `20` |
-
-### Application
-
-| Variable | Required | Description | Default |
-|----------|----------|-------------|---------|
-| `PORT` | No | HTTP server port | `3004` |
-| `NODE_ENV` | Yes | Runtime environment | `production` |
-| `LOG_LEVEL` | No | Logging verbosity | `info` |
-| `SERVICE_NAME` | No | Service identifier in logs | `laboratory-service` |
-
-### Encryption (SRS-SEC-06)
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `PHI_ENCRYPTION_KEY` | Yes | AES-256 key for PHI field encryption (base64-encoded, 32 bytes) |
-| `PHI_ENCRYPTION_IV_SECRET` | Yes | HMAC secret for deterministic IV derivation |
-
-> Keys MUST be rotated per clinic's key management policy. Store in a secrets manager or encrypted config store — not in `.env` files committed to source control.
-
-### Event Bus
-
-| Variable | Required | Description | Example |
-|----------|----------|-------------|---------|
-| `EVENT_BUS_URL` | Yes | Message broker connection URL | `amqp://localhost:5672` |
-| `EVENT_BUS_USER` | Yes | Broker username | `lab_svc` |
-| `EVENT_BUS_PASSWORD` | Yes | Broker password | _(secret)_ |
-| `EVENT_BUS_EXCHANGE` | No | Exchange name | `cliniccare.events` |
-| `LAB_REQUEST_QUEUE` | No | Queue name for inbound events | `lab.request.created` |
-
-### Authentication
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `JWT_PUBLIC_KEY` | Yes | Public key for JWT verification (RS256) |
-| `JWT_ISSUER` | Yes | Expected `iss` claim | `cliniccare-auth` |
-| `JWT_AUDIENCE` | No | Expected `aud` claim | `cliniccare-api` |
-
-### File Storage (Report Generation)
-
-| Variable | Required | Description | Example |
-|----------|----------|-------------|---------|
-| `REPORT_STORAGE_PATH` | Yes | Local filesystem path for generated reports | `/data/lab-reports` |
-| `REPORT_BASE_URL` | Yes | Base URL for report file access | `https://clinic.local/lab-reports` |
-
----
-
-## 2. Database Migrations
-
-Migrations are managed by **Flyway**. See `05-operations/migrations.md` for full details.
-
-```bash
-# Run migrations (production)
-flyway -url=jdbc:postgresql://$LAB_DB_HOST:$LAB_DB_PORT/$LAB_DB_NAME \
-       -user=$LAB_DB_USER \
-       -password=$LAB_DB_PASSWORD \
-       migrate
+```powershell
+Set-Location services/laboratory-service
+npm run dev
 ```
 
----
+The `start`, `dev`, and `migrate` scripts load this directory's `.env` before
+the application reads configuration. The all-services launcher also loads
+service-local settings and maps root `LABORATORY_` variables onto them.
 
-## 3. Android Configuration (SRS-SEC-07)
+At startup, `RUN_MIGRATIONS=true` applies pending SQL files from `migrations/`
+inside the configured private schema. To apply migrations explicitly, run
+`npm run migrate` from the service directory. Use the intended local database;
+do not point the migration command at production unless that deployment is
+approved.
 
-| Setting | Value |
-|---------|-------|
-| SQLite encryption | SQLCipher (enabled) |
-| SQLCipher key | Derived from device keystore + user credential |
-| Sync endpoint | `LAB_SYNC_URL` env var on Android build |
-| Offline mode | Enabled for worklist and result entry |
+Check database connectivity and migration state at `http://localhost:3004/health/ready`.
+The endpoint reports ready only when PostgreSQL is reachable and all service
+migrations are applied. Liveness alone does not confirm database readiness.
 
----
-
-## 4. Deployment Constraints (SRS-CON-01)
-
-- **On-premises only.** No cloud connectivity.
-- Node.js ≥ 18 LTS required.
-- PostgreSQL ≥ 14 required.
-- System runs on the clinic's local network; no internet-facing endpoints.
-
----
-
-## 5. Feature Flags (Operational)
-
-| Flag | Default | Description |
-|------|---------|-------------|
-| `OFFLINE_MODE_ENABLED` | `true` | Allow offline result entry on Android |
-| `PRINT_REPORT_ENABLED` | `true` | Enable report generation endpoint |
-| `CATALOGUE_MANAGEMENT_ENABLED` | `true` | Allow ADMIN catalogue operations |
+The current connection pool sets PostgreSQL `search_path` to `DB_SCHEMA`, so
+catalogue and laboratory-request CRUD queries run in the Laboratory schema,
+not `public`.

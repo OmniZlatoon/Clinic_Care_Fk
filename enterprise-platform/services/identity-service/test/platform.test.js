@@ -125,8 +125,14 @@ describe('configuration guards (configuration.md, SRS-SEC-08, SRS-BRL-09, OD-02)
 
   it('defaults follow the [PROPOSED] SRS values', () => {
     expect(loadConfig({})).toMatchObject({
-      accessTokenTtlSec: 900, refreshTokenTtlSec: 28_800, idleTimeoutSec: 1800, bcryptCost: 12, maxFailedLogins: 5, mfaMethod: 'NONE',
+      accessTokenTtlSec: 900, refreshTokenTtlSec: 28_800, idleTimeoutSec: 1800, bcryptCost: 12, maxFailedLogins: 5,
+      mfaMethod: 'NONE', jwt: { audience: ['cliniccare-local', 'cliniccare-staff-portal'] },
     });
+  });
+
+  it('converts escaped newlines in the configured PKCS#8 signing key', () => {
+    const config = loadConfig({ JWT_PRIVATE_KEY: '-----BEGIN PRIVATE KEY-----\\nbase64\\n-----END PRIVATE KEY-----' });
+    expect(config.jwt.privateKey).toBe('-----BEGIN PRIVATE KEY-----\nbase64\n-----END PRIVATE KEY-----');
   });
 
   it('requires a real signing key in production', async () => {

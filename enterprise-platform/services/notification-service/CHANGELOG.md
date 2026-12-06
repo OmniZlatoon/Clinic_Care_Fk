@@ -9,6 +9,7 @@ All notable changes to **notification-service** will be documented in this file.
 ### Added
 - Added `src/config/swagger.js`, `src/docs/notification.docs.yaml`, `/docs/openapi.json` alias, and unit tests in `tests/notification.test.js`.
 - Added Swagger UI at `GET /docs` with `bearerAuth` Authorize flow and Try it out, gated by `API_DOCS_ENABLED` (AGENTS.md §7.3).
+- Added the `notification_svc` PostgreSQL schema, numbered migration runner, readiness probe, and database-backed notification listing and creation.
 - Added complete OpenAPI 3.0.3 specification at `openapi/openapi.yaml` with all endpoints: `/health`, `/health/ready`, `/api/v1/notifications` (GET/POST), `/api/v1/notifications/{notificationId}` (GET/DELETE), `/api/v1/notifications/{notificationId}/retry` (POST), `/api/v1/notifications/templates` (GET), `/api/v1/notifications/stats` (GET).
 - Added `swagger-ui-express` and `yaml` dependencies.
 - Registered notification-service in API Gateway `services.json` with correct `openApiPath: /docs/openapi.json` and `openApiFile`.

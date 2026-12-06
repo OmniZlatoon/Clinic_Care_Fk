@@ -1,9 +1,12 @@
 import express from 'express';
-import { getAll, create } from '../controllers/notification.controller.js';
+import { createNotificationController } from '../controllers/notification.controller.js';
 
-const router = express.Router();
+export function createNotificationRouter(notificationService) {
+  const router = express.Router();
+  const controller = createNotificationController(notificationService);
 
-router.get('/', getAll);
-router.post('/', create);
+  router.get('/', controller.getAll);
+  router.post('/', controller.create);
 
-export default router;
+  return router;
+}

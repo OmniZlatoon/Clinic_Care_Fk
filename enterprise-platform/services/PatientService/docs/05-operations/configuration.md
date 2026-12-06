@@ -12,6 +12,9 @@ Configuration is loaded by `src/config/env.js`. Copy `.env.example` for local de
 | `PATIENT_JWT_SECRET` | Required | Patient token signing key, distinct and at least 32 bytes. |
 | `OTP_HMAC_SECRET` | Required | OTP HMAC key, at least 32 bytes. |
 | `STAFF_JWT_AUDIENCE` | `cliniccare-staff-portal` | Expected staff JWT audience. |
+| `IDENTITY_JWKS_URL` | `http://localhost:3002/api/v1/auth/jwks` | Identity Service signing keys used to validate staff API tokens. |
+| `IDENTITY_JWT_ISSUER` | `identity-svc` | Expected issuer for Identity-issued staff API tokens. |
+| `IDENTITY_JWT_AUDIENCE` | `cliniccare-staff-portal` | Required audience for staff API tokens. |
 | `PATIENT_JWT_AUDIENCE` | `cliniccare-patient-portal` | Expected patient JWT audience. |
 | `JWT_ISSUER` | Empty | Optional expected issuer. |
 | `PATIENT_ACCESS_TOKEN_TTL_SECONDS` | `900` | Patient access-token lifetime. |
@@ -33,3 +36,5 @@ Configuration is loaded by `src/config/env.js`. Copy `.env.example` for local de
 | `LOG_LEVEL` | `info` | Pino log level. |
 
 Validation rejects unknown enum values, invalid integers/time zones, short secrets, identical staff/patient JWT secrets, and production bcrypt costs below 12. Store production credentials in a managed secret store, not source control.
+
+Staff JSON API requests use Identity Service RS256 access tokens and the configured JWKS URL, issuer, and audience. The local `STAFF_JWT_SECRET` remains required for the separate server-rendered staff session flow; it is not the signing key for Identity tokens.

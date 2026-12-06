@@ -36,9 +36,15 @@ describe('POST /api/v1/auth/login (INT-IDN-01, FR-IDN-01)', () => {
     });
 
     const jwks = (await request(ctx.app).get('/api/v1/auth/jwks')).body;
-    const { payload, protectedHeader } = await jwtVerify(res.body.data.accessToken, createLocalJWKSet(jwks), { issuer: 'identity-svc' });
+    const { payload, protectedHeader } = await jwtVerify(res.body.data.accessToken, createLocalJWKSet(jwks), {
+      issuer: 'identity-svc',
+      audience: ['cliniccare-local', 'cliniccare-staff-portal'],
+    });
     expect(protectedHeader).toMatchObject({ alg: 'RS256', kid: jwks.keys[0].kid });
-    expect(payload).toMatchObject({ sub: user.user_id, username: 'nurse_amina', role: 'NURSE' });
+    expect(payload).toMatchObject({
+      sub: user.user_id, username: 'nurse_amina', role: 'NURSE',
+      aud: ['cliniccare-local', 'cliniccare-staff-portal'],
+    });
     expect(payload.exp - payload.iat).toBe(900);
 
     expect((await userRow(user.user_id)).last_login_at).toBeInstanceOf(Date);

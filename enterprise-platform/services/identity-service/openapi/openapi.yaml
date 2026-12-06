@@ -59,7 +59,9 @@ paths:
           access token only works for `POST /auth/change-password` and `POST /auth/logout`. It has no `role` claim, so
           other services refuse it.
         - **Tokens:** RS256 JWT access token (`ACCESS_TOKEN_TTL_SEC`, default 900 s) with claims `sub`, `username`,
-          `role`, `iss`, `iat`, `exp`, `jti`; opaque refresh token valid `REFRESH_TOKEN_TTL_SEC` (default 8 h) from login.
+          `role`, `iss`, `aud`, `iat`, `exp`, `jti`; the default audiences are `cliniccare-local` and
+          `cliniccare-staff-portal` so the local staff services can validate the same Identity token.
+          An opaque refresh token valid `REFRESH_TOKEN_TTL_SEC` (default 8 h) is returned from login.
         - **Audit:** `LOGIN_SUCCESS`, `LOGIN_FAILURE` (reason in details, never the password), `ACCOUNT_LOCKED`,
           `LOGIN_BLOCKED_LOCKED`. No events yet.
         - **Not idempotent:** every success creates a new session.

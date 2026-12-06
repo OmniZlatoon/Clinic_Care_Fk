@@ -27,6 +27,7 @@ describe('API Gateway unit tests', () => {
         correlationId: req.headers['x-correlation-id'] || null,
       });
     });
+    mockApp.get('/api/v1/patients', (req, res) => res.json({ path: req.originalUrl }));
 
     await new Promise((resolve) => {
       mockServiceServer = http.createServer(mockApp).listen(0, '127.0.0.1', () => {
@@ -52,6 +53,14 @@ describe('API Gateway unit tests', () => {
         target: 'http://127.0.0.1:1',
         openApiPath: '/api-docs.json',
         routePrefixes: ['/api/v1/downs'],
+      },
+      {
+        name: 'Patient Service',
+        slug: 'mock-patients',
+        target: `http://127.0.0.1:${mockServicePort}`,
+        routePrefixes: ['/api/v1/test-PatientServices'],
+        rewritePrefixFrom: '/api/v1/test-PatientServices',
+        rewritePrefixTo: '/api/v1/patients',
       },
     ]);
 
@@ -106,7 +115,9 @@ describe('API Gateway unit tests', () => {
     assert.ok(allSpec.paths['/api/v1/drugs']);
     assert.ok(allSpec.paths['/api/v1/billing/invoices']);
     assert.ok(allSpec.paths['/api/v1/reports/dashboard']);
+    assert.ok(allSpec.paths['/api/v1/maternity/pregnancies']);
     assert.ok(allSpec.tags.some((t) => t.name === 'M2 — Appointment & Queue'));
+    assert.ok(allSpec.tags.some((t) => t.name === 'M3 — ANC & Maternity'));
     assert.ok(allSpec.tags.some((t) => t.name === 'M9 — Identity, Access & Audit'));
     assert.deepEqual(allSpec.paths['/api/v1/appointments'].post.tags, ['M2 — Appointment & Queue']);
     assert.ok(allSpec.components.securitySchemes.bearerAuth);
@@ -127,11 +138,20 @@ describe('API Gateway unit tests', () => {
     const apiRes = await fetch(`${baseUrl}/api/v1/mocks`, {
       headers: { 'x-correlation-id': 'proxy-trace-1' },
     });
+
     const apiBody = await apiRes.json();
     assert.equal(apiRes.status, 200);
     assert.equal(apiBody.ok, true);
     assert.equal(apiBody.path, '/api/mocks');
     assert.equal(apiBody.correlationId, 'proxy-trace-1');
+  });
+
+  it('rewrites the documented PatientService gateway alias to its runtime API path', async () => {
+    const response = await fetch(`${baseUrl}/api/v1/test-PatientServices`);
+    const body = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.equal(body.path, '/api/v1/patients');
   });
 
   it('falls back to registered service YAML OpenAPI spec when upstream service is offline', async () => {

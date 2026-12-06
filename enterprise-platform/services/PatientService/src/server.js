@@ -6,6 +6,7 @@ import { createDatabase } from './config/database.js';
 import { createModels } from './models/index.js';
 import { createApp } from './app.js';
 import { createTokenService } from './lib/tokens.js';
+import { createIdentityStaffTokenVerifier } from './middleware/authenticate-staff-api.js';
 import { logger } from './lib/logger.js';
 import { systemClock } from './lib/clock.js';
 import { createPatientService } from './services/patient.service.js';
@@ -23,6 +24,7 @@ const config = readConfig();
 const database = await createDatabase(config);
 const models = createModels(database);
 const tokens = createTokenService(config);
+const verifyStaffToken = createIdentityStaffTokenVerifier(config);
 const patientService = createPatientService({ models, config, clock: systemClock, logger });
 const offlineService = createOfflineRegistrationService({ patientService, models, clock: systemClock });
 const historyService = createHistoryService({ historyProvider, patientService });
@@ -34,7 +36,9 @@ const portalService = createPatientPortalService({
 const eventBus = createEventBus();
 const outbox = createOutboxPublisher({ outboxEvent: models.outboxEvent, eventPublisher: eventBus, config, logger });
 const photoStorage = createDiskPhotoStorage(config.photoStorageDir);
-const app = createApp({ config, models, tokens, patientService, offlineService, historyService, portalService, photoStorage, logger });
+const app = createApp({
+  config, models, tokens, verifyStaffToken, patientService, offlineService, historyService, portalService, photoStorage, logger,
+});
 const server = app.listen(config.port, () => {
   outbox.start();
   logger.info({ port: config.port }, 'PatientService started');

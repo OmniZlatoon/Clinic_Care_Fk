@@ -1,0 +1,19 @@
+@import "tailwindcss";
+@import "./cliniccare.css";
+
+@source "../public/legacy";
+
+@theme {
+  --font-sans: Inter, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
+  --color-ccPrimary: #149A9B;
+  --color-ccPrimaryHover: #0F7F80;
+  --color-ccPrimarySubtle: #EBF6F7;
+  --color-ccInk: #19213D;
+  --color-ccSlate: #6D758F;
+  --color-ccCanvas: #F1F3F7;
+  --color-ccSurface: #FFFFFF;
+  --color-ccGlow: #C2E0E3;
+  --color-ccBorder: #DCE1EB;
+  --color-ccBorderStrong: #B8C1D4;
+}

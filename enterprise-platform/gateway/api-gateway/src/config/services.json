@@ -89,7 +89,7 @@
     "name": "M1 — Patient Management",
     "module": "M1 — Patient Management",
     "slug": "patient-service",
-    "target": "http://localhost:3003",
+    "target": "http://localhost:8002",
     "targetEnv": "PATIENT_SERVICE_URL",
     "openApiPath": "/docs/openapi.json",
     "openApiFile": "../../../../services/PatientService/openapi/openapi.yaml",
@@ -98,6 +98,21 @@
       "/api/v1/PatientServices",
       "/api/v1/patient-auth",
       "/api/v1/patient-portal"
+    ],
+    "rewritePrefixFrom": "/api/v1/PatientServices",
+    "rewritePrefixTo": "/api/v1/patients"
+  },
+  {
+    "name": "M3 — ANC & Maternity",
+    "module": "M3 — ANC & Maternity",
+    "slug": "maternity-service",
+    "target": "http://localhost:8008",
+    "targetEnv": "MATERNITY_SERVICE_URL",
+    "openApiPath": "/docs/openapi.json",
+    "openApiFile": "../../../../services/maternity-service/docs/openapi/openapi.yaml",
+    "swaggerServerUrl": "/api/v1",
+    "routePrefixes": [
+      "/api/v1/maternity"
     ]
   },
   {

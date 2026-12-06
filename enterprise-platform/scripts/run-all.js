@@ -38,6 +38,7 @@ function discoverWorkspaces() {
     'appointment-service': 'APPOINTMENT_',
     'billing-service': 'BILLING_',
     'identity-service': 'IDENTITY_',
+    'laboratory-service': 'LABORATORY_',
     'maternity-service': 'MATERNITY_',
     'notification-service': 'NOTIFICATION_',
     'pharmacy-service': 'PHARMACY_',
@@ -118,10 +119,15 @@ for (const target of targets) {
       .map(([key, value]) => [key.slice(target.envPrefix.length), value]),
   );
 
-  const child = spawn('npm', ['run', scriptName], {
+  const npmCommand = process.env.npm_execpath ? process.execPath : 'npm';
+  const npmArgs = process.env.npm_execpath
+    ? [process.env.npm_execpath, 'run', scriptName]
+    : ['run', scriptName];
+  const child = spawn(npmCommand, npmArgs, {
     cwd: target.cwd,
     env: { ...serviceEnv, ...centralServiceEnv, ...process.env },
     stdio: ['ignore', 'pipe', 'pipe'],
+    shell: process.platform === 'win32' && !process.env.npm_execpath,
   });
 
   prefixStream(child.stdout, target.name, process.stdout);
